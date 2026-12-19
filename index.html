@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Codifica Digitale dei Suoni</title>
+    <!-- Tailwind CSS CDN per styling rapido, moderno e responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Stile personalizzato per gli slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        /* Canvas fluidi */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            touch-action: none;
+        }
+        /* Animazione morbida per cambio tab */
+        .tab-panel {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- HEADER E NAVIGAZIONE -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-3">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-600 text-white shadow-sm">
+                            <!-- Icona onda sonora SVG -->
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h2m2-5v10m4-14v18m4-12v6m4-8v10m2-5h2" />
+                            </svg>
+                        </span>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+                            Laboratorio Codifica Digitale dei Suoni
+                        </h1>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1 ml-0 md:ml-11">
+                        Dall'onda analogica continua al suono digitale: <strong>Campionamento</strong> e <strong>Quantizzazione</strong>
+                    </p>
+                </div>
+
+                <!-- Badge stato Audio -->
+                <div class="flex items-center gap-2 self-start md:self-center">
+                    <span id="audioStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Audio Web API pronto
+                    </span>
+                </div>
+            </div>
+
+            <!-- 3 Schede di navigazione -->
+            <nav class="flex flex-wrap gap-2 mt-4" aria-label="Schede del laboratorio">
+                <button data-tab="tab-microfono" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-white/20 text-xs flex items-center justify-center font-bold">1</span>
+                    Il Microfono (Codifica)
+                </button>
+                <button data-tab="tab-altoparlante" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-slate-300/70 text-xs flex items-center justify-center font-bold">2</span>
+                    L'Altoparlante (Decodifica)
+                </button>
+                <button data-tab="tab-hifi" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-slate-300/70 text-xs flex items-center justify-center font-bold">3</span>
+                    Laboratorio Hi-Fi (Audio Reale)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================== -->
+        <!-- SCHEDA 1: 1. IL MICROFONO (CODIFICA)                  -->
+        <!-- ===================================================== -->
+        <section id="tab-microfono" class="tab-panel space-y-6">
+            <!-- Introduzione metafora Microscopio Temporale -->
+            <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600/10 text-indigo-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                </div>
+                <div class="text-sm text-indigo-950 leading-relaxed">
+                    <h2 class="font-bold text-indigo-900 mb-0.5">Il "Microscopio Temporale" (Onda al rallentatore)</h2>
+                    <p>
+                        Un suono reale vibra centinaia o migliaia di volte al secondo. Qui usiamo un microscopio temporale per osservare un <strong>singolo ciclo ingrandito</strong> di un'onda sonora.
+                        Proprio come nella griglia dei pixel per le immagini, clicca su ciascuna linea verticale per <strong>campionare</strong> l'altezza dell'onda (pressione sonora da 0 a 100) e trasformarla in un numero discreto tramite la <strong>quantizzazione</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Barra Controlli -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    <!-- Selezione Onda -->
+                    <div class="md:col-span-4">
+                        <label for="micWaveSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Onda segreta (Sorgente)
+                        </label>
+                        <select id="micWaveSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            <option value="fischio">1. Il Fischio (Sinusoide pura)</option>
+                            <option value="sirena">2. La Sirena (Onda triangolare)</option>
+                            <option value="clacson">3. Il Clacson (Onda quadra armonica)</option>
+                            <option value="battito">4. Il Battito (Impulso modulato)</option>
+                        </select>
+                    </div>
+
+                    <!-- Campionamento (Asse X) -->
+                    <div class="md:col-span-3">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Campioni (Asse X)
+                        </span>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" data-mic-samples="8" class="mic-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm">8 campioni</button>
+                            <button type="button" data-mic-samples="16" class="mic-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">16 campioni</button>
+                        </div>
+                    </div>
+
+                    <!-- Quantizzazione (Asse Y) -->
+                    <div class="md:col-span-5">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Profondità / Quantizzazione (Asse Y)
+                        </span>
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" data-mic-bits="1" class="mic-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">1 bit (2 liv.)</button>
+                            <button type="button" data-mic-bits="2" class="mic-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm">2 bit (4 liv.)</button>
+                            <button type="button" data-mic-bits="3" class="mic-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">3 bit (8 liv.)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pulsanti Audio -->
+                <div class="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-slate-100">
+                    <button id="btnPlayOrig" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold shadow-sm transition active:scale-95">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Ascolta Originale
+                    </button>
+                    <button id="btnPlayQuant" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition active:scale-95">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Ascolta Digitalizzata
+                    </button>
+                    <span class="text-xs text-slate-500 ml-auto hidden sm:inline">
+                        Suggerimento: clicca su una linea verticale del grafico per leggere il sensore
+                    </span>
+                </div>
+            </div>
+
+            <!-- Grafico + Pannello Sensore -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Grafico Interattivo -->
+                <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">Grafico Campionamento & Quantizzazione</h3>
+                        <div class="flex items-center gap-4 text-xs font-medium text-slate-500">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-slate-400 inline-block"></span> Analogica</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-indigo-600 inline-block"></span> Digitalizzata</span>
+                        </div>
+                    </div>
+                    <div class="canvas-wrapper bg-slate-50/60 rounded-xl border border-slate-200 p-2">
+                        <canvas id="micCanvas" height="320" class="cursor-pointer"></canvas>
+                    </div>
+                </div>
+
+                <!-- Colonna laterale: Sensore + Soglie -->
+                <div class="lg:col-span-4 space-y-5">
+                    <!-- Riquadro Sensore di Pressione -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-slate-800 text-sm">Sensore di Pressione</h3>
+                            <span id="sensorSampleTag" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">Istante #1</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-center">
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                                <div class="text-[11px] font-semibold uppercase text-slate-500">Analogico</div>
+                                <div id="sensorAnalogVal" class="text-2xl font-extrabold text-slate-800 mt-0.5">50</div>
+                                <div class="text-[10px] text-slate-400">su scala 0–100</div>
+                            </div>
+                            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                                <div class="text-[11px] font-semibold uppercase text-indigo-600">Quantizzato</div>
+                                <div id="sensorQuantVal" class="text-2xl font-extrabold text-indigo-700 mt-0.5">2</div>
+                                <div id="sensorThresholdRange" class="text-[10px] text-indigo-500 font-medium">soglia 50–74</div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-3">
+                            Clicca su qualsiasi colonna del grafico a sinistra per spostare la sonda del microfono.
+                        </p>
+                    </div>
+
+                    <!-- Tabella Soglie di Quantizzazione -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <h3 class="font-bold text-slate-800 text-sm mb-3">Tabella delle Soglie (<span id="thresholdBitsTitle">2 bit</span>)</h3>
+                        <div class="overflow-hidden rounded-xl border border-slate-200">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2">Intervallo (0–100)</th>
+                                        <th class="px-3 py-2 text-center">Valore</th>
+                                        <th class="px-3 py-2 text-right">Binario</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="thresholdTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                                    <!-- Popolato da JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Riquadro Sequenza Numerica da trascrivere -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <h3 class="font-bold text-slate-800 text-sm">Sequenza Numerica da trascrivere sul foglio</h3>
+                        <span class="text-xs text-slate-400">(da dettare o passare al compagno)</span>
+                    </div>
+                    <div id="micSequenceBox" class="font-mono text-base sm:text-lg font-bold tracking-wider bg-slate-900 text-emerald-400 px-4 py-3 rounded-xl overflow-x-auto whitespace-nowrap">
+                        2, 3, 3, 2, 1, 0, 0, 1
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 shrink-0 bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3">
+                    <div>
+                        <div class="text-[11px] font-bold uppercase text-indigo-600">Peso Totale</div>
+                        <div id="micWeightText" class="text-xl font-extrabold text-indigo-950">16 bit</div>
+                        <div id="micWeightBytes" class="text-xs font-medium text-indigo-600">(2 Byte)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCHEDA 2: 2. L'ALTOPARLANTE (DECODIFICA)              -->
+        <!-- ===================================================== -->
+        <section id="tab-altoparlante" class="tab-panel hidden space-y-6">
+            <!-- Introduzione -->
+            <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600/10 text-emerald-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                    </svg>
+                </div>
+                <div class="text-sm text-emerald-950 leading-relaxed">
+                    <h2 class="font-bold text-emerald-900 mb-0.5">Ricostruisci l'onda a partire dai numeri</h2>
+                    <p>
+                        Inserisci la sequenza di numeri ricevuta dal compagno nella griglia qui sotto (con avanzamento automatico da tastiera) oppure <strong>clicca direttamente sul grafico</strong> per posizionare ogni campione. Poi premi <strong>Ascolta la Ricostruzione</strong> e confronta il risultato con l'onda originale!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controlli Decodifica -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    <div class="md:col-span-3">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Campioni (Asse X)</span>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" data-spk-samples="8" class="spk-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm">8 campioni</button>
+                            <button type="button" data-spk-samples="16" class="spk-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">16 campioni</button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-4">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Quantizzazione (Asse Y)</span>
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" data-spk-bits="1" class="spk-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">1 bit</button>
+                            <button type="button" data-spk-bits="2" class="spk-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm">2 bit</button>
+                            <button type="button" data-spk-bits="3" class="spk-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">3 bit</button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-5">
+                        <label for="spkCompareSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Confronta con l'originale del compagno
+                        </label>
+                        <select id="spkCompareSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            <option value="none">— Nascondi confronto —</option>
+                            <option value="fischio">1. Il Fischio (Sinusoide pura)</option>
+                            <option value="sirena">2. La Sirena (Onda triangolare)</option>
+                            <option value="clacson">3. Il Clacson (Onda quadra armonica)</option>
+                            <option value="battito">4. Il Battito (Impulso modulato)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Pulsanti azione -->
+                <div class="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-slate-100">
+                    <button id="btnSpkPlay" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition active:scale-95">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Ascolta la Ricostruzione
+                    </button>
+                    <button id="btnSpkReset" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                        Azzera griglia
+                    </button>
+                    <div id="spkMatchBadge" class="hidden ml-auto px-3.5 py-1.5 rounded-full text-sm font-bold border">
+                        Coincidenza: 0%
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafico Ricostruzione -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">Onda Ricostruita (Zero-Order Hold)</h3>
+                    <div class="flex items-center gap-4 text-xs font-medium text-slate-500">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-600 inline-block"></span> Tua ricostruzione</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-500 inline-block"></span> Onda confronto</span>
+                    </div>
+                </div>
+                <div class="canvas-wrapper bg-slate-50/60 rounded-xl border border-slate-200 p-2">
+                    <canvas id="spkCanvas" height="300" class="cursor-pointer"></canvas>
+                </div>
+            </div>
+
+            <!-- Griglia Input Numerico Rapido -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-slate-800 text-sm">Griglia di Input Numerico <span id="spkInputRangeHint" class="text-slate-400 font-normal">(valori da 0 a 3)</span></h3>
+                    <span class="text-xs text-slate-500">Digita un numero per passare alla casella successiva</span>
+                </div>
+                <div id="spkInputGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
+                    <!-- Popolato da JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCHEDA 3: 3. LABORATORIO HI-FI (AUDIO REALE)          -->
+        <!-- ===================================================== -->
+        <section id="tab-hifi" class="tab-panel hidden space-y-6">
+            <!-- Introduzione -->
+            <div class="bg-amber-50 border border-amber-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                    </svg>
+                </div>
+                <div class="text-sm text-amber-950 leading-relaxed">
+                    <h2 class="font-bold text-amber-900 mb-0.5">Togliamo il rallentatore: Audio Reale!</h2>
+                    <p>
+                        Adesso sperimentiamo con frequenze e bit reali. Abbassa la <strong>Frequenza di Campionamento</strong> per sentire l'audio diventare ovattato ("telefono rotto") oppure riduci la <strong>Profondità in bit</strong> per ascoltare il tipico rumore metallico della quantizzazione.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controlli Sorgente e Slider -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-6">
+                    <!-- Sorgente Audio -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Scegli la sorgente audio (2 secondi)</label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" data-hifi-src="melodia" class="hifi-src-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm">Melodia / Accordo</button>
+                            <button type="button" data-hifi-src="sweep" class="hifi-src-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Sirena Sweep</button>
+                            <button type="button" id="btnRecordMic" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 flex items-center gap-1.5">
+                                <span id="recDot" class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                <span id="recBtnText">Registra Microfono (2s)</span>
+                            </button>
+                        </div>
+                        <p id="micMsg" class="text-xs text-slate-500 mt-1.5 hidden"></p>
+                    </div>
+
+                    <!-- Slider Frequenza -->
+                    <div>
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <label for="hifiRateSlider" class="text-sm font-bold text-slate-800">Frequenza di campionamento</label>
+                            <span id="hifiRateLabel" class="text-sm font-extrabold text-indigo-700">44.100 Hz</span>
+                        </div>
+                        <input id="hifiRateSlider" type="range" min="500" max="44100" step="100" value="44100" class="w-full">
+                        <div class="flex justify-between text-[11px] font-medium text-slate-400 mt-1">
+                            <span>500 Hz (Telefono rotto)</span>
+                            <span>8.000 Hz (Telefono)</span>
+                            <span>44.100 Hz (CD)</span>
+                        </div>
+                    </div>
+
+                    <!-- Slider Bit Depth -->
+                    <div>
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <label for="hifiBitsSlider" class="text-sm font-bold text-slate-800">Profondità in bit (Quantizzazione)</label>
+                            <span id="hifiBitsLabel" class="text-sm font-extrabold text-indigo-700">16 bit</span>
+                        </div>
+                        <input id="hifiBitsSlider" type="range" min="1" max="16" step="1" value="16" class="w-full">
+                        <div class="flex justify-between text-[11px] font-medium text-slate-400 mt-1">
+                            <span>1 bit (2 livelli)</span>
+                            <span>8 bit (Retro game)</span>
+                            <span>16 bit (Qualità CD)</span>
+                        </div>
+                    </div>
+
+                    <!-- Riproduci -->
+                    <div class="pt-2">
+                        <button id="btnHifiPlay" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition active:scale-95">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            Riproduci Audio Elaborato
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Calcolatore Peso + Mini Oscilloscopio -->
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Calcolatore Peso -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm">
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Calcolatore Peso del File (Mono)</div>
+                        <div id="hifiSizeMain" class="text-3xl font-extrabold text-emerald-400 mt-1">172,3 KB</div>
+                        <div id="hifiSizeSub" class="text-xs text-slate-300 mt-1 font-mono">176.400 Byte • 0,17 MB</div>
+                        <div class="mt-4 pt-3 border-t border-slate-700/80 text-xs text-slate-300 font-mono">
+                            Formula: <span class="text-white font-semibold">(Durata × Frequenza × Bit) / 8</span><br>
+                            <span id="hifiFormulaVals" class="text-indigo-300">(2s × 44100 Hz × 16 bit) / 8</span>
+                        </div>
+                    </div>
+
+                    <!-- Mini Oscilloscopio -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Effetto Visivo (Finestra Zoom 10 ms)</h3>
+                        </div>
+                        <div class="canvas-wrapper bg-slate-950 rounded-xl p-2 border border-slate-800">
+                            <canvas id="hifiCanvas" height="140"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+            <span>Laboratorio Codifica Digitale dei Suoni — Attività didattica interattiva</span>
+            <span>Suggerito dopo: <em>La Macchina Fotografica Umana</em> &amp; <em>Codifica Colori RGB</em></span>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        /* =========================================================
+         * 1. GESTIONE AUDIO CONTEXT (Web Audio API)
+         * ========================================================= */
+        let audioCtx = null;
+
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        /* =========================================================
+         * 2. MODELLI MATEMATICI DELLE 4 ONDE (0..100 su t in [0, 1])
+         * ========================================================= */
+        function evalWave(waveId, t) {
+            // t varia da 0 a 1 (un ciclo completo)
+            let v = 0; // -1 .. +1
+            if (waveId === 'fischio') {
+                v = Math.sin(2 * Math.PI * t);
+            } else if (waveId === 'sirena') {
+                // Onda triangolare
+                v = 1 - 4 * Math.abs(Math.round(t - 0.25) - (t - 0.25));
+            } else if (waveId === 'clacson') {
+                // Onda quadra arrotondata (somma di armoniche dispari)
+                v = (Math.sin(2 * Math.PI * t) + 0.35 * Math.sin(6 * Math.PI * t) + 0.18 * Math.sin(10 * Math.PI * t)) * 0.85;
+            } else if (waveId === 'battito') {
+                // Impulso smorzato
+                v = Math.sin(2 * Math.PI * t * 2) * Math.exp(-3.2 * t) * 1.15;
+            }
+            // Clamp tra -1 e +1 e mappa su 0..100
+            v = Math.max(-1, Math.min(1, v));
+            return Math.round(((v + 1) / 2) * 100);
+        }
+
+        function quantize(val0to100, bits) {
+            const levels = Math.pow(2, bits);
+            const step = 100 / levels;
+            let q = Math.floor(val0to100 / step);
+            if (q >= levels) q = levels - 1;
+            return q;
+        }
+
+        function getThresholdBounds(q, bits) {
+            const levels = Math.pow(2, bits);
+            const size = 100 / levels;
+            const low = Math.round(q * size);
+            const high = (q === levels - 1) ? 100 : Math.round((q + 1) * size) - 1;
+            return [low, high];
+        }
+
+        function sampleWaveArray(waveId, numSamples) {
+            const arr = [];
+            for (let i = 0; i < numSamples; i++) {
+                const t = i / numSamples;
+                arr.push(evalWave(waveId, t));
+            }
+            return arr;
+        }
+
+        /* Riproduce una forma d'onda ciclica (analogica o a gradini) per 1.5s */
+        function playCycleWave(samples0to100, isStepped = false, freqHz = 330, duration = 1.4) {
+            const ctx = ensureAudioCtx();
+            const sampleRate = ctx.sampleRate;
+            const totalFrames = Math.floor(sampleRate * duration);
+            const buffer = ctx.createBuffer(1, totalFrames, sampleRate);
+            const data = buffer.getChannelData(0);
+            const n = samples0to100.length;
+
+            for (let i = 0; i < totalFrames; i++) {
+                const tSec = i / sampleRate;
+                const phase = (tSec * freqHz) % 1;
+                let norm; // 0..1
+                if (isStepped) {
+                    const idx = Math.floor(phase * n) % n;
+                    norm = samples0to100[idx] / 100;
+                } else {
+                    const pos = phase * n;
+                    const idx0 = Math.floor(pos) % n;
+                    const idx1 = (idx0 + 1) % n;
+                    const frac = pos - Math.floor(pos);
+                    norm = ((1 - frac) * samples0to100[idx0] + frac * samples0to100[idx1]) / 100;
+                }
+                // Envelope dolce fade-in / fade-out
+                let env = 1;
+                if (tSec < 0.05) env = tSec / 0.05;
+                if (tSec > duration - 0.1) env = Math.max(0, (duration - tSec) / 0.1);
+                data[i] = (norm * 2 - 1) * 0.35 * env;
+            }
+
+            const src = ctx.createBufferSource();
+            src.buffer = buffer;
+            src.connect(ctx.destination);
+            src.start();
+        }
+
+        /* =========================================================
+         * 3. STATO E NAVIGAZIONE TAB
+         * ========================================================= */
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabPanels = document.querySelectorAll('.tab-panel');
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-tab');
+                tabButtons.forEach(b => {
+                    const active = b.getAttribute('data-tab') === target;
+                    b.className = active
+                        ? 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm flex items-center gap-2'
+                        : 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-2';
+                });
+                tabPanels.forEach(p => {
+                    p.classList.toggle('hidden', p.id !== target);
+                });
+                // Ridisegna i canvas quando diventano visibili
+                if (target === 'tab-microfono') drawMicCanvas();
+                if (target === 'tab-altoparlante') drawSpkCanvas();
+                if (target === 'tab-hifi') drawHifiCanvas();
+            });
+        });
+
+        /* =========================================================
+         * 4. SCHEDA 1: IL MICROFONO (CODIFICA)
+         * ========================================================= */
+        const micState = {
+            wave: 'fischio',
+            samples: 8,
+            bits: 2,
+            selectedIdx: 0
+        };
+
+        const micCanvas = document.getElementById('micCanvas');
+        const micWaveSelect = document.getElementById('micWaveSelect');
+        const thresholdTableBody = document.getElementById('thresholdTableBody');
+        const thresholdBitsTitle = document.getElementById('thresholdBitsTitle');
+        const micSequenceBox = document.getElementById('micSequenceBox');
+        const micWeightText = document.getElementById('micWeightText');
+        const micWeightBytes = document.getElementById('micWeightBytes');
+
+        function updateMicUI() {
+            // Aggiorna tabella soglie
+            const levels = Math.pow(2, micState.bits);
+            thresholdBitsTitle.textContent = `${micState.bits} bit (${levels} livelli)`;
+            thresholdTableBody.innerHTML = '';
+            for (let q = 0; q < levels; q++) {
+                const [low, high] = getThresholdBounds(q, micState.bits);
+                const bin = q.toString(2).padStart(micState.bits, '0');
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-3 py-1.5">${low} – ${high}</td>
+                    <td class="px-3 py-1.5 text-center font-extrabold text-indigo-700">${q}</td>
+                    <td class="px-3 py-1.5 text-right font-mono text-slate-500">${bin}</td>
+                `;
+                thresholdTableBody.appendChild(tr);
+            }
+
+            // Calcola sequenza quantizzata
+            const analogArr = sampleWaveArray(micState.wave, micState.samples);
+            const quantArr = analogArr.map(v => quantize(v, micState.bits));
+            micSequenceBox.textContent = quantArr.join(', ');
+
+            const totalBits = micState.samples * micState.bits;
+            const totalBytes = totalBits / 8;
+            micWeightText.textContent = `${totalBits} bit`;
+            micWeightBytes.textContent = `(${Number.isInteger(totalBytes) ? totalBytes : totalBytes.toFixed(1)} Byte)`;
+
+            // Aggiorna sensore
+            if (micState.selectedIdx >= micState.samples) micState.selectedIdx = 0;
+            const aVal = analogArr[micState.selectedIdx];
+            const qVal = quantArr[micState.selectedIdx];
+            const [low, high] = getThresholdBounds(qVal, micState.bits);
+            document.getElementById('sensorSampleTag').textContent = `Istante #${micState.selectedIdx + 1}`;
+            document.getElementById('sensorAnalogVal').textContent = aVal;
+            document.getElementById('sensorQuantVal').textContent = qVal;
+            document.getElementById('sensorThresholdRange').textContent = `soglia ${low}–${high}`;
+
+            drawMicCanvas();
+        }
+
+        function drawMicCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = micCanvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            const w = rect.width;
+            const h = 320;
+            micCanvas.width = w * dpr;
+            micCanvas.height = h * dpr;
+            micCanvas.style.height = `${h}px`;
+
+            const ctx = micCanvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const padL = 44, padR = 20, padT = 20, padB = 34;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const levels = Math.pow(2, micState.bits);
+            const n = micState.samples;
+
+            // Sfondo
+            ctx.clearRect(0, 0, w, h);
+
+            // Griglia orizzontale (Livelli quantizzazione)
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let q = 0; q < levels; q++) {
+                const centerPct = (q + 0.5) / levels;
+                const y = padT + plotH * (1 - centerPct);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(w - padR, y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#475569';
+                ctx.fillText(String(q), padL - 10, y);
+            }
+            ctx.setLineDash([]);
+
+            // Griglia verticale (Istanti campionamento)
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i < n; i++) {
+                const x = padL + (i / n) * plotW;
+                const isSel = i === micState.selectedIdx;
+                ctx.strokeStyle = isSel ? '#6366f1' : '#e2e8f0';
+                ctx.lineWidth = isSel ? 2 : 1;
+                ctx.beginPath();
+                ctx.moveTo(x, padT);
+                ctx.lineTo(x, padT + plotH);
+                ctx.stroke();
+
+                ctx.fillStyle = isSel ? '#4f46e5' : '#64748b';
+                ctx.font = isSel ? 'bold 11px Inter, sans-serif' : '11px Inter, sans-serif';
+                ctx.fillText(String(i + 1), x, padT + plotH + 10);
+            }
+
+            // Onda analogica continua in sottofondo
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px++) {
+                const t = px / plotW;
+                const val = evalWave(micState.wave, t);
+                const x = padL + px;
+                const y = padT + plotH * (1 - val / 100);
+                if (px === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Linea a gradini (Zero-Order Hold) quantizzata
+            const analogArr = sampleWaveArray(micState.wave, n);
+            const quantArr = analogArr.map(v => quantize(v, micState.bits));
+
+            ctx.strokeStyle = '#4f46e5';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                const q = quantArr[i];
+                const y = padT + plotH * (1 - (q + 0.5) / levels);
+                const x0 = padL + (i / n) * plotW;
+                const x1 = padL + ((i + 1) / n) * plotW;
+                if (i === 0) ctx.moveTo(x0, y);
+                else ctx.lineTo(x0, y);
+                ctx.lineTo(x1, y);
+            }
+            ctx.stroke();
+
+            // Pallini cliccabili
+            for (let i = 0; i < n; i++) {
+                const q = quantArr[i];
+                const x = padL + (i / n) * plotW;
+                const y = padT + plotH * (1 - (q + 0.5) / levels);
+                const isSel = i === micState.selectedIdx;
+
+                ctx.beginPath();
+                ctx.arc(x, y, isSel ? 8 : 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = isSel ? '#4f46e5' : '#ffffff';
+                ctx.fill();
+                ctx.lineWidth = isSel ? 3 : 2.5;
+                ctx.strokeStyle = isSel ? '#c7d2fe' : '#4f46e5';
+                ctx.stroke();
+            }
+        }
+
+        micCanvas.addEventListener('click', (e) => {
+            const rect = micCanvas.getBoundingClientRect();
+            const padL = 44, padR = 20;
+            const plotW = rect.width - padL - padR;
+            const x = e.clientX - rect.left - padL;
+            if (x < 0) return;
+            const idx = Math.floor((x / plotW) * micState.samples);
+            micState.selectedIdx = Math.max(0, Math.min(micState.samples - 1, idx));
+            updateMicUI();
+        });
+
+        micWaveSelect.addEventListener('change', (e) => {
+            micState.wave = e.target.value;
+            updateMicUI();
+        });
+
+        document.querySelectorAll('.mic-samples-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                micState.samples = Number(btn.dataset.micSamples);
+                document.querySelectorAll('.mic-samples-btn').forEach(b => {
+                    const active = Number(b.dataset.micSamples) === micState.samples;
+                    b.className = active
+                        ? 'mic-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm'
+                        : 'mic-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+                });
+                updateMicUI();
+            });
+        });
+
+        document.querySelectorAll('.mic-bits-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                micState.bits = Number(btn.dataset.micBits);
+                document.querySelectorAll('.mic-bits-btn').forEach(b => {
+                    const active = Number(b.dataset.micBits) === micState.bits;
+                    b.className = active
+                        ? 'mic-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm'
+                        : 'mic-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+                });
+                updateMicUI();
+            });
+        });
+
+        document.getElementById('btnPlayOrig').addEventListener('click', () => {
+            const highRes = sampleWaveArray(micState.wave, 128);
+            playCycleWave(highRes, false, 330, 1.3);
+        });
+
+        document.getElementById('btnPlayQuant').addEventListener('click', () => {
+            const analogArr = sampleWaveArray(micState.wave, micState.samples);
+            const levels = Math.pow(2, micState.bits);
+            const stepped0to100 = analogArr.map(v => {
+                const q = quantize(v, micState.bits);
+                return ((q + 0.5) / levels) * 100;
+            });
+            playCycleWave(stepped0to100, true, 330, 1.3);
+        });
+
+        /* =========================================================
+         * 5. SCHEDA 2: L'ALTOPARLANTE (DECODIFICA)
+         * ========================================================= */
+        const spkState = {
+            samples: 8,
+            bits: 2,
+            values: [2, 3, 3, 2, 1, 0, 0, 1],
+            compareWave: 'none'
+        };
+
+        const spkCanvas = document.getElementById('spkCanvas');
+        const spkInputGrid = document.getElementById('spkInputGrid');
+        const spkInputRangeHint = document.getElementById('spkInputRangeHint');
+        const spkCompareSelect = document.getElementById('spkCompareSelect');
+        const spkMatchBadge = document.getElementById('spkMatchBadge');
+
+        function rebuildSpkGrid() {
+            const maxVal = Math.pow(2, spkState.bits) - 1;
+            spkInputRangeHint.textContent = `(valori da 0 a ${maxVal})`;
+            // Adegua lunghezza array
+            while (spkState.values.length < spkState.samples) spkState.values.push(0);
+            spkState.values = spkState.values.slice(0, spkState.samples).map(v => Math.min(maxVal, Math.max(0, v)));
+
+            spkInputGrid.innerHTML = '';
+            spkState.values.forEach((val, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'flex flex-col items-center bg-slate-50 border border-slate-200 rounded-xl p-2';
+                wrap.innerHTML = `
+                    <label class="text-[10px] font-bold text-slate-400 uppercase mb-1">#${idx + 1}</label>
+                    <input type="text" inputmode="numeric" maxlength="1" value="${val}" data-idx="${idx}"
+                        class="spk-cell-input w-full text-center font-mono font-extrabold text-lg text-slate-800 bg-white border border-slate-300 rounded-lg py-1 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                `;
+                spkInputGrid.appendChild(wrap);
+            });
+
+            document.querySelectorAll('.spk-cell-input').forEach(inp => {
+                inp.addEventListener('focus', () => inp.select());
+                inp.addEventListener('input', (e) => {
+                    const idx = Number(inp.dataset.idx);
+                    const raw = e.target.value.replace(/[^0-9]/g, '');
+                    if (raw === '') return;
+                    const num = Number(raw);
+                    if (num >= 0 && num <= maxVal) {
+                        spkState.values[idx] = num;
+                        drawSpkCanvas();
+                        updateSpkMatch();
+                        const next = document.querySelector(`.spk-cell-input[data-idx="${idx + 1}"]`);
+                        if (next) next.focus();
+                    } else {
+                        inp.value = spkState.values[idx];
+                    }
+                });
+            });
+
+            drawSpkCanvas();
+            updateSpkMatch();
+        }
+
+        function updateSpkMatch() {
+            if (spkState.compareWave === 'none') {
+                spkMatchBadge.classList.add('hidden');
+                return;
+            }
+            const origArr = sampleWaveArray(spkState.compareWave, spkState.samples).map(v => quantize(v, spkState.bits));
+            let matches = 0;
+            for (let i = 0; i < spkState.samples; i++) {
+                if (spkState.values[i] === origArr[i]) matches++;
+            }
+            const pct = Math.round((matches / spkState.samples) * 100);
+            spkMatchBadge.classList.remove('hidden');
+            spkMatchBadge.textContent = `Coincidenza: ${pct}% (${matches}/${spkState.samples})`;
+            spkMatchBadge.className = pct === 100
+                ? 'ml-auto px-3.5 py-1.5 rounded-full text-sm font-bold border bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'ml-auto px-3.5 py-1.5 rounded-full text-sm font-bold border bg-amber-50 text-amber-800 border-amber-200';
+        }
+
+        function drawSpkCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = spkCanvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            const w = rect.width;
+            const h = 300;
+            spkCanvas.width = w * dpr;
+            spkCanvas.height = h * dpr;
+            spkCanvas.style.height = `${h}px`;
+
+            const ctx = spkCanvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const padL = 44, padR = 20, padT = 20, padB = 34;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const levels = Math.pow(2, spkState.bits);
+            const n = spkState.samples;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Griglia livelli
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let q = 0; q < levels; q++) {
+                const y = padT + plotH * (1 - (q + 0.5) / levels);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(w - padR, y);
+                ctx.stroke();
+                ctx.fillStyle = '#475569';
+                ctx.fillText(String(q), padL - 10, y);
+            }
+            ctx.setLineDash([]);
+
+            // Griglia verticale
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i < n; i++) {
+                const x = padL + (i / n) * plotW;
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(x, padT);
+                ctx.lineTo(x, padT + plotH);
+                ctx.stroke();
+                ctx.fillStyle = '#64748b';
+                ctx.fillText(String(i + 1), x, padT + plotH + 10);
+            }
+
+            // Onda di confronto (se selezionata)
+            if (spkState.compareWave !== 'none') {
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                for (let px = 0; px <= plotW; px++) {
+                    const t = px / plotW;
+                    const val = evalWave(spkState.compareWave, t);
+                    const x = padL + px;
+                    const y = padT + plotH * (1 - val / 100);
+                    if (px === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Linea a gradini ricostruita
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                const q = spkState.values[i];
+                const y = padT + plotH * (1 - (q + 0.5) / levels);
+                const x0 = padL + (i / n) * plotW;
+                const x1 = padL + ((i + 1) / n) * plotW;
+                if (i === 0) ctx.moveTo(x0, y);
+                else ctx.lineTo(x0, y);
+                ctx.lineTo(x1, y);
+            }
+            ctx.stroke();
+
+            // Pallini
+            for (let i = 0; i < n; i++) {
+                const q = spkState.values[i];
+                const x = padL + (i / n) * plotW;
+                const y = padT + plotH * (1 - (q + 0.5) / levels);
+                ctx.beginPath();
+                ctx.arc(x, y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#059669';
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+            }
+        }
+
+        // Clic sul grafico per posizionare i campioni
+        spkCanvas.addEventListener('click', (e) => {
+            const rect = spkCanvas.getBoundingClientRect();
+            const padL = 44, padR = 20, padT = 20, padB = 34;
+            const plotW = rect.width - padL - padR;
+            const plotH = rect.height - padT - padB;
+            const x = e.clientX - rect.left - padL;
+            const y = e.clientY - rect.top - padT;
+            if (x < 0 || y < 0 || y > plotH) return;
+
+            const idx = Math.max(0, Math.min(spkState.samples - 1, Math.floor((x / plotW) * spkState.samples)));
+            const levels = Math.pow(2, spkState.bits);
+            const pctFromBottom = 1 - y / plotH;
+            const q = Math.max(0, Math.min(levels - 1, Math.floor(pctFromBottom * levels)));
+            spkState.values[idx] = q;
+
+            const inp = document.querySelector(`.spk-cell-input[data-idx="${idx}"]`);
+            if (inp) inp.value = q;
+            drawSpkCanvas();
+            updateSpkMatch();
+        });
+
+        document.querySelectorAll('.spk-samples-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                spkState.samples = Number(btn.dataset.spkSamples);
+                document.querySelectorAll('.spk-samples-btn').forEach(b => {
+                    const active = Number(b.dataset.spkSamples) === spkState.samples;
+                    b.className = active
+                        ? 'spk-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm'
+                        : 'spk-samples-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+                });
+                rebuildSpkGrid();
+            });
+        });
+
+        document.querySelectorAll('.spk-bits-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                spkState.bits = Number(btn.dataset.spkBits);
+                document.querySelectorAll('.spk-bits-btn').forEach(b => {
+                    const active = Number(b.dataset.spkBits) === spkState.bits;
+                    b.className = active
+                        ? 'spk-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm'
+                        : 'spk-bits-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+                });
+                rebuildSpkGrid();
+            });
+        });
+
+        spkCompareSelect.addEventListener('change', (e) => {
+            spkState.compareWave = e.target.value;
+            drawSpkCanvas();
+            updateSpkMatch();
+        });
+
+        document.getElementById('btnSpkReset').addEventListener('click', () => {
+            spkState.values = new Array(spkState.samples).fill(0);
+            rebuildSpkGrid();
+        });
+
+        document.getElementById('btnSpkPlay').addEventListener('click', () => {
+            const levels = Math.pow(2, spkState.bits);
+            const arr0to100 = spkState.values.map(q => ((q + 0.5) / levels) * 100);
+            playCycleWave(arr0to100, true, 330, 1.3);
+        });
+
+        /* =========================================================
+         * 6. SCHEDA 3: LABORATORIO HI-FI (AUDIO REALE)
+         * ========================================================= */
+        const hifiState = {
+            sourceType: 'melodia',
+            sampleRate: 44100,
+            bits: 16,
+            duration: 2.0,
+            recordedBuffer: null
+        };
+
+        const hifiRateSlider = document.getElementById('hifiRateSlider');
+        const hifiBitsSlider = document.getElementById('hifiBitsSlider');
+        const hifiRateLabel = document.getElementById('hifiRateLabel');
+        const hifiBitsLabel = document.getElementById('hifiBitsLabel');
+        const hifiSizeMain = document.getElementById('hifiSizeMain');
+        const hifiSizeSub = document.getElementById('hifiSizeSub');
+        const hifiFormulaVals = document.getElementById('hifiFormulaVals');
+        const hifiCanvas = document.getElementById('hifiCanvas');
+
+        function updateHifiCalculator() {
+            const r = hifiState.sampleRate;
+            const b = hifiState.bits;
+            const d = hifiState.duration;
+
+            hifiRateLabel.textContent = `${r.toLocaleString('it-IT')} Hz`;
+            hifiBitsLabel.textContent = `${b} bit`;
+
+            const bytes = (d * r * b) / 8;
+            const kb = bytes / 1024;
+            const mb = kb / 1024;
+
+            hifiSizeMain.textContent = kb >= 1
+                ? `${kb.toFixed(1).replace('.', ',')} KB`
+                : `${Math.round(bytes)} Byte`;
+            hifiSizeSub.textContent = `${Math.round(bytes).toLocaleString('it-IT')} Byte • ${mb.toFixed(2).replace('.', ',')} MB`;
+            hifiFormulaVals.textContent = `(${d}s × ${r} Hz × ${b} bit) / 8`;
+
+            drawHifiCanvas();
+        }
+
+        function drawHifiCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = hifiCanvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            const w = rect.width;
+            const h = 140;
+            hifiCanvas.width = w * dpr;
+            hifiCanvas.height = h * dpr;
+            hifiCanvas.style.height = `${h}px`;
+
+            const ctx = hifiCanvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, w, h);
+
+            const midY = h / 2;
+            const amp = h * 0.38;
+
+            // Linea zero
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, midY);
+            ctx.lineTo(w, midY);
+            ctx.stroke();
+
+            // Onda originale (zoom 10 ms di un tono a 220 Hz)
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let px = 0; px < w; px++) {
+                const t = (px / w) * 0.01;
+                const val = Math.sin(2 * Math.PI * 220 * t);
+                const y = midY - val * amp;
+                if (px === 0) ctx.moveTo(px, y);
+                else ctx.lineTo(px, y);
+            }
+            ctx.stroke();
+
+            // Onda downsampled + bitcrushed
+            const stepPx = Math.max(1, (44100 / hifiState.sampleRate) * (w / 140));
+            const levels = Math.pow(2, hifiState.bits);
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            let lastY = midY;
+            for (let px = 0; px < w; px += stepPx) {
+                const t = (px / w) * 0.01;
+                const val = Math.sin(2 * Math.PI * 220 * t); // -1..1
+                const q = Math.round(((val + 1) / 2) * (levels - 1)) / (levels - 1);
+                const qVal = q * 2 - 1;
+                const y = midY - qVal * amp;
+                if (px === 0) ctx.moveTo(px, y);
+                else {
+                    ctx.lineTo(px, lastY);
+                    ctx.lineTo(px, y);
+                }
+                lastY = y;
+            }
+            ctx.lineTo(w, lastY);
+            ctx.stroke();
+        }
+
+        function playHifiAudio() {
+            const ctx = ensureAudioCtx();
+            const sr = ctx.sampleRate;
+            const totalFrames = Math.floor(sr * hifiState.duration);
+            const outBuffer = ctx.createBuffer(1, totalFrames, sr);
+            const outData = outBuffer.getChannelData(0);
+
+            const stepFactor = Math.max(1, Math.floor(sr / hifiState.sampleRate));
+            const levels = Math.pow(2, hifiState.bits);
+
+            let heldSample = 0;
+            for (let i = 0; i < totalFrames; i++) {
+                if (i % stepFactor === 0) {
+                    const t = i / sr;
+                    let raw = 0;
+                    if (hifiState.sourceType === 'mic' && hifiState.recordedBuffer) {
+                        const rec = hifiState.recordedBuffer.getChannelData(0);
+                        raw = i < rec.length ? rec[i] : 0;
+                    } else if (hifiState.sourceType === 'sweep') {
+                        const freq = 220 + (t / hifiState.duration) * 880;
+                        raw = Math.sin(2 * Math.PI * freq * t) * 0.4;
+                    } else {
+                        // Melodia / Accordo DO-MI-SOL
+                        const f = t < 0.65 ? 261.63 : (t < 1.3 ? 329.63 : 392.00);
+                        raw = (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(2 * Math.PI * f * 2 * t)) * 0.32;
+                    }
+
+                    // Quantizzazione bit-depth
+                    const norm = Math.max(0, Math.min(1, (raw + 1) / 2));
+                    const q = Math.round(norm * (levels - 1)) / Math.max(1, levels - 1);
+                    heldSample = (q * 2 - 1);
+                }
+                outData[i] = heldSample;
+            }
+
+            const src = ctx.createBufferSource();
+            src.buffer = outBuffer;
+            src.connect(ctx.destination);
+            src.start();
+        }
+
+        hifiRateSlider.addEventListener('input', (e) => {
+            hifiState.sampleRate = Number(e.target.value);
+            updateHifiCalculator();
+        });
+
+        hifiBitsSlider.addEventListener('input', (e) => {
+            hifiState.bits = Number(e.target.value);
+            updateHifiCalculator();
+        });
+
+        document.querySelectorAll('.hifi-src-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                hifiState.sourceType = btn.dataset.hifiSrc;
+                document.querySelectorAll('.hifi-src-btn').forEach(b => {
+                    const active = b.dataset.hifiSrc === hifiState.sourceType;
+                    b.className = active
+                        ? 'hifi-src-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm'
+                        : 'hifi-src-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+                });
+            });
+        });
+
+        document.getElementById('btnHifiPlay').addEventListener('click', playHifiAudio);
+
+        // Registrazione Microfono (2 secondi) con fallback pulito
+        document.getElementById('btnRecordMic').addEventListener('click', async () => {
+            const msgEl = document.getElementById('micMsg');
+            const btnText = document.getElementById('recBtnText');
+            msgEl.classList.remove('hidden');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                msgEl.textContent = 'Microfono non supportato su questo browser/dispositivo. Usa le sorgenti di test!';
+                msgEl.className = 'text-xs text-rose-600 mt-1.5';
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const mediaRecorder = new MediaRecorder(stream);
+                const chunks = [];
+                btnText.textContent = 'Registrazione... (2s)';
+                msgEl.textContent = 'Parla o fischia nel microfono!';
+                msgEl.className = 'text-xs text-emerald-600 font-medium mt-1.5';
+
+                mediaRecorder.ondataavailable = e => chunks.push(e.data);
+                mediaRecorder.onstop = async () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    const blob = new Blob(chunks);
+                    const arrayBuf = await blob.arrayBuffer();
+                    const ctx = ensureAudioCtx();
+                    hifiState.recordedBuffer = await ctx.decodeAudioData(arrayBuf);
+                    hifiState.sourceType = 'mic';
+                    btnText.textContent = 'Ri-registra (2s)';
+                    msgEl.textContent = 'Registrazione salvata! Premi "Riproduci Audio Elaborato".';
+                };
+
+                mediaRecorder.start();
+                setTimeout(() => {
+                    if (mediaRecorder.state === 'recording') mediaRecorder.stop();
+                }, 2000);
+            } catch (err) {
+                msgEl.textContent = 'Permesso microfono negato o assente. Puoi comunque usare le sorgenti simulate.';
+                msgEl.className = 'text-xs text-rose-600 mt-1.5';
+                btnText.textContent = 'Registra Microfono (2s)';
+            }
+        });
+
+        /* =========================================================
+         * 7. INIZIALIZZAZIONE E RESIZE RESPONSIVO
+         * ========================================================= */
+        window.addEventListener('resize', () => {
+            drawMicCanvas();
+            drawSpkCanvas();
+            drawHifiCanvas();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateMicUI();
+            rebuildSpkGrid();
+            updateHifiCalculator();
+        });
+    </script>
+</body>
+</html>
