@@ -4,7 +4,6 @@ Una web app didattica e interattiva per esplorare il passaggio dal **suono analo
 
 Pensata come naturale proseguimento dei laboratori sulla codifica digitale delle immagini (*La Macchina Fotografica Umana* e *Codifica Colori RGB*), questa applicazione risolve il classico problema della visualizzazione delle alte frequenze audio utilizzando una **"Vista Microscopio"** (onda al rallentatore).
 
-🔗 **Accedi al Laboratorio:** [https://andreamineo.github.io/NOME-REPOSITORY/](https://andreamineo.github.io/NOME-REPOSITORY/)
 
 ---
 
