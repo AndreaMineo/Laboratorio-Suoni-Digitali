@@ -44,14 +44,6 @@ L'applicazione è divisa in **3 schede progressive**:
 
 ---
 
-## 🚀 Come pubblicare su GitHub Pages
-
-1. Carica il file `index.html` nella root del tuo repository.
-2. Vai su **Settings** → **Pages**.
-3. Sotto **Build and deployment** → **Branch**, seleziona `main` (o `master`) e `/ (root)`, poi clicca **Save**.
-4. Dopo qualche istante l'app sarà raggiungibile all'indirizzo `https://andreamineo.github.io/NOME-REPOSITORY/`.
-
----
 
 ## 📄 Licenza
 
